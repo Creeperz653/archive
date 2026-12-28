@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+Timeline monitor: "TVA // Moniteur de l'Eternel Flux Temporel" by Cedric Boucard
+https://github.com/cedricboucard/TVA--Moniteur-de-l-eternel-flux-temporel-
+Changed here: translated to English, new layout, case files added.
+
+MIT License
+
+Copyright (c) 2026 Cédric Boucard
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TVA interaction archive</title>
+  <meta name="description" content="Four case files from one night on the timeline. Two Earths are under review.">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-void: #0a0602;
+      --bg-panel: #110903;
+      --bg-surface: #180d04;
+      --amber: #FF9900;
+      --amber-bright: #FFCC33;
+      --amber-core: #FFF2B8;
+      --amber-muted: #B86E00;
+      --amber-border: rgba(255, 153, 0, 0.34);
+      --amber-border-strong: rgba(255, 153, 0, 0.72);
+      --amber-glow: rgba(255, 153, 0, 0.45);
+      --red-alert: #FF2A00;
+      --red-bright: #FF5E3A;
+      --red-glow: rgba(255, 42, 0, 0.55);
+      --violet-reset: #C77DFF;
+      --violet-deep: #7B2CBF;
+      --font-display: 'VT323', monospace;
+      --font-mono: 'Share Tech Mono', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-void);
+      color: var(--amber);
+      font-family: var(--font-mono);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* =====================================================================
+       CRT OVERLAY SYSTEM (Non-blocking pointer-events: none)
+       ===================================================================== */
+    .crt-scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0) 0px,
+          rgba(0, 0, 0, 0) 2px,
+          rgba(0, 0, 0, 0.28) 2px,
+          rgba(0, 0, 0, 0.28) 4px
+        );
+    }
+
+    .crt-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1001;
+      pointer-events: none;
+      background: radial-gradient(
+        ellipse at center,
+        rgba(255, 153, 0, 0.025) 0%,
+        rgba(10, 6, 2, 0.06) 56%,
+        rgba(4, 2, 0, 0.58) 84%,
+        rgba(0, 0, 0, 0.92) 100%
+      );
+      box-shadow: inset 0 0 90px rgba(255, 120, 0, 0.08);
+      transition: box-shadow 220ms ease;
+    }
+
+    body.nexus-critical .crt-vignette {
+      box-shadow: inset 0 0 110px rgba(255, 42, 0, 0.28);
+    }
+
+    body.reset-flash .crt-vignette {
+      box-shadow: inset 0 0 120px rgba(199, 125, 255, 0.32);
+    }
+
+    .crt-sweep {
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: -18%;
+      height: 18%;
+      z-index: 999;
+      pointer-events: none;
+      background: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(255, 180, 50, 0.035) 50%,
+        transparent 100%
+      );
+      animation: crt-roll 9s linear infinite;
+    }
+
+    @keyframes crt-roll {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(680%); }
+    }
+
+    /* =====================================================================
+       CONSOLE SHELL LAYOUT
+       ===================================================================== */
+    .tva-shell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100dvh;
+      background: var(--bg-void);
+      border: 1px solid var(--amber-border);
+      box-shadow: inset 0 0 28px rgba(255, 153, 0, 0.07);
+    }
+
+    /* =====================================================================
+       TOP HEADER BAR
+       ===================================================================== */
+    .tva-header {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 12px 22px;
+      background: linear-gradient(180deg, #160c04 0%, #0e0702 100%);
+      border-bottom: 1px solid var(--amber-border);
+      box-shadow: 0 2px 18px rgba(255, 153, 0, 0.08);
+      z-index: 10;
+    }
+
+    .tva-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .tva-seal {
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 6px rgba(255, 153, 0, 0.6));
+    }
+
+    .tva-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.45rem, 2.3vw, 2.15rem);
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      line-height: 1;
+      color: var(--amber-bright);
+      text-shadow:
+        0 0 8px rgba(255, 153, 0, 0.72),
+        0 0 18px rgba(255, 153, 0, 0.28);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tva-meta-strip {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-shrink: 0;
+      font-size: 0.85rem;
+      letter-spacing: 0.06em;
+    }
+
+    .meta-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .meta-label {
+      font-size: 0.68rem;
+      color: var(--amber-muted);
+      letter-spacing: 0.1em;
+    }
+
+    .meta-value {
+      font-variant-numeric: tabular-nums;
+      color: var(--amber-bright);
+      text-shadow: 0 0 6px rgba(255, 153, 0, 0.5);
+    }
+
+    .meta-divider {
+      width: 1px;
+      height: 26px;
+      background: var(--amber-border);
+      flex-shrink: 0;
+    }
+
+    .status-readout {
+      min-width: 146px;
+      text-align: right;
+    }
+
+    .status-value {
+      font-family: var(--font-display);
+      font-size: 1.38rem;
+      letter-spacing: 0.08em;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-value.is-stable {
+      color: var(--amber-bright);
+      text-shadow: 0 0 8px rgba(255, 204, 51, 0.65);
+    }
+
+    .status-value.is-warning {
+      color: var(--amber);
+      text-shadow: 0 0 10px rgba(255, 153, 0, 0.85);
+    }
+
+    .status-value.is-critical {
+      color: var(--red-alert);
+      text-shadow:
+        0 0 8px rgba(255, 42, 0, 0.9),
+        0 0 18px rgba(255, 42, 0, 0.45);
+      animation: alert-blink 0.65s steps(2, start) infinite;
+    }
+
+    .status-value.is-reset {
+      color: var(--violet-reset);
+      text-shadow: 0 0 12px rgba(199, 125, 255, 0.85);
+    }
+
+    @keyframes alert-blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.32; }
+    }
+
+    .btn-audio {
+      appearance: none;
+      background: rgba(255, 153, 0, 0.06);
+      border: 1px solid var(--amber-border);
+      color: var(--amber);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.07em;
+      padding: 8px 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-shadow: 0 0 5px rgba(255, 153, 0, 0.45);
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .btn-audio:hover {
+      background: rgba(255, 153, 0, 0.16);
+      border-color: var(--amber);
+      color: var(--amber-bright);
+      box-shadow: 0 0 12px rgba(255, 153, 0, 0.25);
+    }
+
+    .btn-audio[aria-pressed="true"] {
+      background: rgba(255, 153, 0, 0.2);
+      border-color: var(--amber-bright);
+      color: var(--amber-bright);
+      box-shadow: 0 0 14px rgba(255, 153, 0, 0.32);
+    }
+
+    .btn-audio:focus-visible,
+    .tva-btn:focus-visible {
+      outline: 2px solid var(--amber-bright);
+      outline-offset: 2px;
+    }
+
+    /* =====================================================================
+       CENTRAL CANVAS STAGE
+       ===================================================================== */
+    .tva-stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 220px;
+      width: 100%;
+      background: var(--bg-void);
+      overflow: hidden;
+    }
+
+    #timelineCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .screensaver-hint {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 950;
+      pointer-events: none;
+      padding: 8px 18px;
+      background: rgba(10, 6, 2, 0.86);
+      border: 1px solid var(--amber-border);
+      color: var(--amber-bright);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      text-shadow: 0 0 8px rgba(255, 153, 0, 0.55);
+      opacity: 0;
+      transition: opacity 420ms ease;
+      white-space: nowrap;
+    }
+
+    .screensaver-hint.is-visible {
+      opacity: 1;
+    }
+
+    /* =====================================================================
+       BOTTOM TELEMETRY & CONTROLS PANEL
+       ===================================================================== */
+    .tva-console {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: minmax(270px, 1.05fr) minmax(320px, 1.45fr) minmax(300px, 1.1fr);
+      min-height: 204px;
+      max-height: 236px;
+      background: linear-gradient(180deg, #130a03 0%, #0b0602 100%);
+      border-top: 1px solid var(--amber-border);
+      box-shadow: 0 -2px 18px rgba(255, 153, 0, 0.08);
+      z-index: 10;
+    }
+
+    .console-col {
+      display: flex;
+      flex-direction: column;
+      padding: 14px 20px;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .console-col + .console-col {
+      border-left: 1px solid var(--amber-border);
+    }
+
+    .col-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 153, 0, 0.2);
+      font-size: 0.76rem;
+      letter-spacing: 0.12em;
+      color: var(--amber-muted);
+      white-space: nowrap;
+    }
+
+    .col-heading-accent {
+      color: var(--amber);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* --- Telemetry Column --- */
+    .telemetry-list {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 11px;
+      flex: 1;
+    }
+
+    .metric-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .metric-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .metric-name {
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+    }
+
+    .metric-readout {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-num {
+      font-family: var(--font-display);
+      font-size: 1.72rem;
+      line-height: 0.9;
+      color: var(--amber-bright);
+      text-shadow: 0 0 8px rgba(255, 153, 0, 0.65);
+    }
+
+    .metric-num.is-alert {
+      color: var(--red-alert);
+      text-shadow: 0 0 10px rgba(255, 42, 0, 0.85);
+    }
+
+    .metric-unit {
+      font-size: 0.74rem;
+      color: var(--amber-muted);
+    }
+
+    .metric-sub {
+      font-size: 0.72rem;
+      color: var(--amber-muted);
+      letter-spacing: 0.06em;
+    }
+
+    .seg-bar {
+      display: grid;
+      grid-template-columns: repeat(20, 1fr);
+      gap: 3px;
+      height: 8px;
+    }
+
+    .seg-cell {
+      background: rgba(255, 153, 0, 0.12);
+      border: 1px solid rgba(255, 153, 0, 0.18);
+      transition: background-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .seg-cell.on-amber {
+      background: var(--amber);
+      border-color: var(--amber-bright);
+      box-shadow: 0 0 6px rgba(255, 153, 0, 0.55);
+    }
+
+    .seg-cell.on-bright {
+      background: var(--amber-bright);
+      border-color: var(--amber-core);
+      box-shadow: 0 0 7px rgba(255, 204, 51, 0.7);
+    }
+
+    .seg-cell.on-red {
+      background: var(--red-alert);
+      border-color: var(--red-bright);
+      box-shadow: 0 0 8px rgba(255, 42, 0, 0.8);
+    }
+
+    /* --- Event Log Column --- */
+    .log-stream {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-right: 6px;
+      font-size: 0.78rem;
+      line-height: 1.38;
+      font-variant-numeric: tabular-nums;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 153, 0, 0.45) rgba(255, 153, 0, 0.06);
+    }
+
+    .log-stream::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .log-stream::-webkit-scrollbar-track {
+      background: rgba(255, 153, 0, 0.06);
+    }
+
+    .log-stream::-webkit-scrollbar-thumb {
+      background: rgba(255, 153, 0, 0.42);
+    }
+
+    .log-entry {
+      display: flex;
+      gap: 8px;
+      color: var(--amber);
+      text-shadow: 0 0 4px rgba(255, 153, 0, 0.35);
+    }
+
+    .log-time {
+      color: var(--amber-muted);
+      flex-shrink: 0;
+    }
+
+    .log-entry.level-warn {
+      color: var(--amber-bright);
+      text-shadow: 0 0 6px rgba(255, 204, 51, 0.45);
+    }
+
+    .log-entry.level-critical {
+      color: var(--red-bright);
+      text-shadow: 0 0 8px rgba(255, 42, 0, 0.7);
+    }
+
+    .log-entry.level-critical .log-time {
+      color: var(--red-alert);
+    }
+
+    .log-entry.level-reset {
+      color: var(--violet-reset);
+      text-shadow: 0 0 8px rgba(199, 125, 255, 0.65);
+    }
+
+    .log-entry.level-reset .log-time {
+      color: #a96de0;
+    }
+
+    /* --- Controls Column --- */
+    .controls-stack {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 9px;
+      flex: 1;
+    }
+
+    .tva-btn {
+      appearance: none;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      min-height: 42px;
+      background: rgba(255, 153, 0, 0.06);
+      border: 1px solid var(--amber-border);
+      color: var(--amber-bright);
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      text-align: left;
+      text-shadow: 0 0 6px rgba(255, 153, 0, 0.45);
+      box-shadow: inset 0 0 12px rgba(255, 153, 0, 0.05);
+      transition:
+        background-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+        box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1),
+        transform 100ms ease,
+        color 140ms ease;
+    }
+
+    .tva-btn-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tva-btn-key {
+      flex-shrink: 0;
+      font-size: 0.68rem;
+      color: var(--amber-muted);
+      border: 1px solid rgba(255, 153, 0, 0.28);
+      padding: 2px 6px;
+      line-height: 1.1;
+    }
+
+    .tva-btn:hover {
+      background: rgba(255, 153, 0, 0.16);
+      border-color: var(--amber-bright);
+      box-shadow:
+        0 0 14px rgba(255, 153, 0, 0.25),
+        inset 0 0 14px rgba(255, 153, 0, 0.12);
+    }
+
+    .tva-btn:active {
+      transform: translateY(1px);
+    }
+
+    .tva-btn.btn-nexus {
+      border-color: rgba(255, 42, 0, 0.5);
+      color: #ff9c7a;
+      background: rgba(255, 42, 0, 0.08);
+      text-shadow: 0 0 7px rgba(255, 42, 0, 0.55);
+    }
+
+    .tva-btn.btn-nexus .tva-btn-key {
+      color: rgba(255, 94, 58, 0.85);
+      border-color: rgba(255, 42, 0, 0.4);
+    }
+
+    .tva-btn.btn-nexus:hover {
+      background: rgba(255, 42, 0, 0.2);
+      border-color: var(--red-alert);
+      color: #ffd5c8;
+      box-shadow:
+        0 0 16px rgba(255, 42, 0, 0.35),
+        inset 0 0 14px rgba(255, 42, 0, 0.18);
+    }
+
+    .tva-btn.btn-reset {
+      border-color: rgba(199, 125, 255, 0.45);
+      color: #f4d3ff;
+      background: rgba(123, 44, 191, 0.12);
+      text-shadow: 0 0 7px rgba(199, 125, 255, 0.55);
+    }
+
+    .tva-btn.btn-reset .tva-btn-key {
+      color: rgba(199, 125, 255, 0.85);
+      border-color: rgba(199, 125, 255, 0.38);
+    }
+
+    .tva-btn.btn-reset:hover {
+      background: rgba(157, 78, 221, 0.24);
+      border-color: var(--violet-reset);
+      color: #ffffff;
+      box-shadow:
+        0 0 18px rgba(199, 125, 255, 0.35),
+        inset 0 0 16px rgba(255, 153, 0, 0.14);
+    }
+
+    /* =====================================================================
+       SCREENSAVER MODE (FULLSCREEN CANVAS ONLY)
+       ===================================================================== */
+    body.screensaver-mode .tva-header,
+    body.screensaver-mode .tva-console {
+      display: none;
+    }
+
+    body.screensaver-mode .tva-shell {
+      border: none;
+    }
+
+    body.screensaver-mode #timelineCanvas {
+      cursor: pointer;
+    }
+
+    /* =====================================================================
+       RESPONSIVE BREAKPOINTS
+       ===================================================================== */
+    @media (max-width: 1120px) {
+      .tva-header {
+        flex-wrap: wrap;
+        padding: 10px 16px;
+        gap: 10px;
+      }
+
+      .tva-meta-strip {
+        width: 100%;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .tva-console {
+        grid-template-columns: 1fr 1fr;
+        max-height: none;
+      }
+
+      .console-col:nth-child(3) {
+        grid-column: 1 / -1;
+        border-left: none;
+        border-top: 1px solid var(--amber-border);
+      }
+
+      .controls-stack {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+
+      .controls-stack .tva-btn {
+        flex: 1 1 240px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      html, body {
+        overflow-y: auto;
+      }
+
+      .tva-shell {
+        min-height: 100dvh;
+        height: auto;
+      }
+
+      .tva-stage {
+        min-height: 52vh;
+      }
+
+      body.screensaver-mode .tva-shell {
+        height: 100dvh;
+      }
+
+      body.screensaver-mode .tva-stage {
+        min-height: 100dvh;
+      }
+
+      .tva-console {
+        grid-template-columns: 1fr;
+      }
+
+      .console-col + .console-col {
+        border-left: none;
+        border-top: 1px solid var(--amber-border);
+      }
+
+      .log-stream {
+        max-height: 140px;
+      }
+
+      .meta-divider {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .crt-sweep {
+        animation: none;
+        display: none;
+      }
+      .status-value.is-critical {
+        animation: none;
+      }
+    }
+
+    /* ===== Added for the archive: monitor on the left, case files on the right ===== */
+    .crt-scanlines, .crt-vignette, .crt-sweep { position: absolute; }
+    .crt-vignette { background: radial-gradient(ellipse at center, rgba(255, 153, 0, 0.025) 0%, rgba(10, 6, 2, 0.04) 62%, rgba(0, 0, 0, 0.36) 100%); }
+    .tva-btn { letter-spacing: 0; }
+    .deck { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(54%, 900px)); }
+    .monitor { position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .monitor .tva-console { grid-template-columns: 1fr 1fr; min-height: 0; max-height: none; }
+    .monitor .console-col:nth-child(2) { order: 3; grid-column: 1 / -1; height: 132px; border-left: 0; border-top: 1px solid var(--amber-border); }
+    .monitor .console-col:nth-child(3) { grid-column: auto; border-top: 0; border-left: 1px solid var(--amber-border); }
+    .monitor .controls-stack { flex-direction: column; flex-wrap: nowrap; }
+    .monitor .controls-stack .tva-btn { flex: 0 0 auto; min-height: 44px; }
+    .meta-label, .tva-btn-key { font-size: 0.8rem; } .col-heading, .metric-name, .metric-unit, .log-stream, .tva-btn, .btn-audio { font-size: 0.85rem; }
+    .col-heading, .meta-label, .metric-unit, .log-time { color: #d88a1c; } .btn-audio { min-height: 44px; }
+    .files { overflow-y: auto; min-height: 0; background: #1b0f05; border-left: 1px solid var(--amber-border); padding: 0 clamp(10px, 1.6vw, 26px); user-select: text; scroll-behavior: smooth; scroll-padding-top: 70px; container-type: inline-size; scrollbar-color: #b86e00 #1b0f05; }
+    .files:focus-visible { outline: 2px solid var(--amber-bright); outline-offset: -2px; }
+    .files nav { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 10px 0; background: #1b0f05; }
+    .files nav a { display: grid; align-content: center; min-height: 48px; padding: 4px 10px; border: 1px solid var(--amber-border); color: var(--amber-bright); text-decoration: none; font: 1.3rem/1 var(--font-display); }
+    .files nav span { font: 0.8rem/1.2 var(--font-mono); color: #d88a1c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .files nav a:hover, .files nav a[aria-current] { background: rgba(255, 153, 0, 0.2); border-color: var(--amber-bright); }
+    .files a:focus-visible { outline: 2px solid var(--amber-core); outline-offset: 2px; }
+    .strip { max-width: 860px; margin: 6px auto 0; background: #f4f2ec; box-shadow: 0 0 40px rgba(255, 153, 0, 0.22); }
+    article { position: relative; } article + article { border-top: 3px dashed #a7a194; }
+    .strip img { display: block; width: 100%; height: auto; }
+    .text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .end { max-width: 860px; margin: 28px auto; display: grid; gap: 12px; color: #e0a24a; font-size: 0.95rem; line-height: 1.5; }
+    .end a { color: var(--amber-bright); } .end .join { justify-self: start; padding: 13px 20px; border: 1px solid var(--amber-bright); text-decoration: none; font: 1.45rem/1 var(--font-display); } .end .join:hover { background: rgba(255, 153, 0, 0.2); }
+    body.screensaver-mode .files { display: none; } body.screensaver-mode .deck { grid-template-columns: minmax(0, 1fr); }
+    @container (max-width: 540px) {
+      .strip img { display: none; }
+      .text { position: static; width: auto; height: auto; clip-path: none; overflow: visible; padding: 26px 34px 34px; color: #1b1b1d; font: 16px/1.42 "Courier Prime", "Courier New", monospace; overflow-wrap: break-word; background: radial-gradient(circle, #15120f 0 5.5px, #d5d1c6 6px 7px, #0000 7.5px) 6px 0/18px 30px repeat-y, radial-gradient(circle, #15120f 0 5.5px, #d5d1c6 6px 7px, #0000 7.5px) calc(100% - 6px) 0/18px 30px repeat-y; }
+      .text p { margin: 0 0 10px; } .text .t, .text .h, .text h2 { font-weight: 700; } .text .t { font-size: 14px; } .text h2 { margin: 0 0 6px; font-size: 18px; line-height: 1.3; }
+      .text .l { padding-bottom: 10px; border-bottom: 2px dashed #8b8880; } .text time { color: #55534f; white-space: nowrap; } .text .n { padding-left: 20px; font-size: 14px; color: #55534f; } .text .s { padding-top: 8px; font-weight: 700; }
+      .files nav span { display: none; } .files nav a { justify-content: center; padding: 4px; }
+    }
+    @media (max-width: 1000px) {
+      html, body { height: auto; overflow: visible; } html { scroll-padding-top: 74px; scroll-behavior: smooth; }
+      .tva-shell { height: auto; width: 100%; } .deck { display: block; } .files { overflow: visible; border-left: 0; border-top: 1px solid var(--amber-border); }
+      .tva-stage { flex: none; height: 260px; min-height: 0; } .monitor .console-col:nth-child(-n+2) { display: none; } .monitor .console-col:nth-child(3) { grid-column: 1 / -1; border-left: 0; padding: 12px; }
+      .monitor .col-heading, .tva-btn-key { display: none; } .monitor .controls-stack { display: grid; grid-template-columns: 1fr 1fr; } #btnScreensaver { display: none; } .tva-btn-label { white-space: normal; }
+      .tva-title { white-space: normal; } .meta-cell:first-child, .meta-divider { display: none; }
+      body.screensaver-mode .tva-stage { height: 100dvh; min-height: 100dvh; }
+    }
+    @media (max-width: 480px) { .tva-btn { padding: 10px 8px; font-size: 0.8rem; justify-content: center; } .meta-cell:nth-of-type(3) { display: none; } .tva-meta-strip { gap: 8px; } }
+    @media (prefers-reduced-motion: reduce) { html, .files { scroll-behavior: auto; } }
+    /* Controls removed: readings and monitor side by side */
+    .monitor .console-col:nth-child(2) { order: 0; grid-column: auto; height: 190px; border-top: 0; border-left: 1px solid var(--amber-border); }
+    @media (max-width: 1000px) { .monitor .tva-console { display: none; } .tva-stage { height: 300px; } }
+    /* Hanging TVA screen on a panelled wall */
+    .monitor { background: linear-gradient(90deg, #0000 0 calc(50% - 2px), #2b1a0b 0 calc(50% + 2px), #0000 0) 0 0/50% 100%, repeating-linear-gradient(#6b4a26 0 110px, #7d5a2e 110px 220px); }
+    .tva-stage { flex: 1 1 auto; max-height: 540px; width: auto; margin: auto 34px; top: 0; border-radius: 46px / 58px; background: #060302; box-shadow: 0 0 0 9px #2c261e, 0 0 0 13px #c08d4a, 0 0 0 21px #a3967c, 0 0 0 23px #5d523f, 0 22px 34px 14px rgba(0, 0, 0, 0.5); }
+    #timelineCanvas { cursor: default; }
+    .monitor .crt-sweep, .monitor .crt-vignette { display: none; } .monitor .crt-scanlines { opacity: 0.55; }
+    .monitor .tva-console { margin-top: 0; } .monitor .tva-stage + .tva-console { border-top-width: 3px; }
+    @media (max-width: 1000px) { .monitor { padding: 26px 0; } .tva-stage { height: 350px; margin: 0 26px; } }
+    @media (max-width: 480px) { .monitor { padding: 18px 0; } .tva-stage { height: 330px; margin: 0 16px; border-radius: 28px / 36px; box-shadow: 0 0 0 5px #2c261e, 0 0 0 7px #c08d4a, 0 0 0 12px #a3967c; } }
+  </style>
+</head>
+<body>
+
+  <!-- Main TVA Monitor Shell -->
+  <div class="tva-shell" id="tvaShell">
+    <!-- HEADER -->
+    <header class="tva-header">
+      <div class="tva-brand">
+        <svg class="tva-seal" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="24" cy="24" r="21" stroke="#FF9900" stroke-width="2" />
+          <circle cx="24" cy="24" r="15" stroke="#FF9900" stroke-width="1" stroke-dasharray="3 3" opacity="0.7" />
+          <path d="M5 24H43" stroke="#FFCC33" stroke-width="2.2" />
+          <path d="M16 24C21 24 24 15 32 13" stroke="#FF9900" stroke-width="1.6" />
+          <path d="M20 24C25 24 28 33 35 35" stroke="#FF9900" stroke-width="1.6" />
+          <circle cx="24" cy="24" r="3" fill="#FFCC33" />
+        </svg>
+        <h1 class="tva-title">TVA // INTERACTION ARCHIVE</h1>
+      </div>
+
+      <div class="tva-meta-strip">
+        <div class="meta-cell">
+          <span class="meta-label">FILE</span>
+          <span class="meta-value">ERROR_653</span>
+        </div>
+
+        <div class="meta-divider" aria-hidden="true"></div>
+
+        <div class="meta-cell">
+          <span class="meta-label">LOCAL TIME</span>
+          <span class="meta-value" id="chronoClock">00:00:00.00</span>
+        </div>
+
+        <div class="meta-divider" aria-hidden="true"></div>
+
+        <div class="meta-cell status-readout">
+          <span class="meta-label">TIMELINE</span>
+          <span class="status-value is-stable" id="globalStatus">● BRANCHING</span>
+        </div>
+
+        <div class="meta-divider" aria-hidden="true"></div>
+
+        <button
+          type="button"
+          id="btnAudio"
+          class="btn-audio"
+          aria-pressed="false"
+          title="Turn the monitor sounds on or off"
+        >
+          [ SOUND: OFF ]
+        </button>
+      </div>
+    </header>
+
+    <div class="deck">
+    <div class="monitor">
+    <div class="crt-sweep" aria-hidden="true"></div>
+  <div class="crt-scanlines" aria-hidden="true"></div>
+  <div class="crt-vignette" aria-hidden="true"></div>
+
+    <div class="tva-stage" id="tvaStage">
+      <canvas id="timelineCanvas" aria-label="Animated multiverse tree. Numbered timelines join into one trunk, with Earth-653, year 2026, on the left and Earth-7214, year 2036, on the right"></canvas>
+    </div>
+
+    <!-- BOTTOM PANEL: TELEMETRY, LOGS & CONTROLS -->
+    <div class="tva-console">
+      <!-- Column 1: Telemetry -->
+      <section class="console-col" aria-label="Timeline readings">
+        <div class="col-heading">
+          <span>TIMELINE READINGS</span>
+          <span class="col-heading-accent" id="telemetryFps">LIVE</span>
+        </div>
+
+        <div class="telemetry-list">
+          <div class="metric-row">
+            <div class="metric-top">
+              <span class="metric-name">TIMELINES</span>
+              <span class="metric-readout">
+                <span class="metric-num" id="metricBranches">00</span>
+                <span class="metric-unit" id="metricBranchesSub">NOMINAL</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="metric-row">
+            <div class="metric-top">
+              <span class="metric-name">GROWTH</span>
+              <span class="metric-readout">
+                <span class="metric-num" id="metricVariance">0.0</span>
+                <span class="metric-unit">%</span>
+              </span>
+            </div>
+            <div class="seg-bar" id="barVariance" aria-hidden="true"></div>
+          </div>
+
+          <div class="metric-row">
+            <div class="metric-top">
+              <span class="metric-name">STABILITY</span>
+              <span class="metric-readout">
+                <span class="metric-num" id="metricStability">100.0</span>
+                <span class="metric-unit">%</span>
+              </span>
+            </div>
+            <div class="seg-bar" id="barStability" aria-hidden="true"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Column 2: Auto-scrolling Event Log -->
+      <section class="console-col" aria-label="Timeline events">
+        <div class="col-heading">
+          <span>MONITOR</span>
+          <span class="col-heading-accent" id="logCounter">000 EVENTS</span>
+        </div>
+        <div class="log-stream" id="eventLog" role="log" aria-live="off" tabindex="0" aria-label="Monitor events"></div>
+      </section>
+
+    </div>
+    </div>
+    <main class="files" id="files" tabindex="0" aria-label="Case files">
+      <nav aria-label="Cases"><a href="#case-1">653-01<span>The unauthorized variant</span></a><a href="#case-2">653-02<span>The stolen doctorate</span></a><a href="#case-3">653-03<span>Two readings</span></a><a href="#case-4">653-04<span>The encrypted broadcast</span></a></nav>
+      <div class="strip">
+<article id="case-1" aria-labelledby="h1"><img src="pages/case-1.jpg" width="1600" height="2066" alt=""><div class="text"><p class='t'>TIME VARIANCE AUTHORITY<br>OFFICIAL INTERACTION LOG // FILE ERROR_653<br>CLEARANCE: ALL VARIANTS. All times PST. Recorded word for word.</p><p class="h"><u>VARIANT:</u> D-6530<br><u>TIME STATUS:</u> TVA=653=01 §1731</p><h2 id="h1"><u>CASE 653-01:</u> THE UNAUTHORIZED VARIANT</h2><p class="t">DECEMBER 27, 2026 // SECTOR: #general</p><p class="l"><time>§1731.50||</time> <b>DOOM:</b> Hello, Variants. Your Time Keepers cannot see me. I can see all of you.</p><p class="l"><time>§1732.20||</time> <b>LOKI:</b> I dont remember writing you into the story</p><p class="l"><time>§1735.09||</time> <b>DOOM:</b> You did not write me, little god. I wrote myself.</p><p class="l"><time>§1735.15||</time> <b>MISS MINUTES:</b> Hey y&#x27;all! Looks like we&#x27;ve got an unauthorized Variant in general!</p><p class="l"><time>§1735.20||</time> <b>MOBIUS:</b> Two Dooms in one chat. I haven&#x27;t even had lunch yet.</p><p class="l"><time>§1735.25||</time> <b>DOOM:</b> There is only one Doom.</p><p class="l"><time>§1736.15||</time> <b>LOKI:</b> There were a thousand timelines where you won. I burned every page.</p><p class="l"><time>§1736.25||</time> <b>MISS MINUTES:</b> Uh, sugar? That Time Door isn&#x27;t one of ours.</p><p class="l"><time>§1736.30||</time> <b>DOOM:</b> You think a door can hold me? I will return when the skies meet.</p><p class="l"><time>§1736.59||</time> <b>LOKI:</b> closes my hand. The door swallows Doom whole. Then wait there. At the end of time. Alone.</p><p class="l"><time>§1737.10||</time> <b>MOBIUS:</b> ...You could&#x27;ve just let us prune him.</p><p class="l"><time>§1737.16||</time> <b>MISS MINUTES:</b> Doom has been removed from the timeline. Have a great day, y&#x27;all!</p><p class="l"><time>§1737.21||</time> <b>DOOM:</b> See you soon.</p><p class="l"><time>§1738.22||</time> <b>DOOM:</b> I&#x27;m watching.</p><p class="s"><u>STATUS:</u> Variant removed from the timeline. Still watching.</p></div></article>
+<article id="case-2" aria-labelledby="h2"><img src="pages/case-2.jpg" width="1600" height="2066" alt="" loading="lazy"><div class="text"><p class="h"><u>VARIANT:</u> D-6530<br><u>TIME STATUS:</u> TVA=653=02 §1748</p><h2 id="h2"><u>CASE 653-02:</u> THE STOLEN DOCTORATE</h2><p class="t">DECEMBER 27, 2026 // SECTOR: #general</p><p class="n">(ironbruh12 said &quot;spongecake&quot;. Doom answered.)</p><p class="l"><time>§1748.25||</time> <b>DOOM:</b> [Replied to ironbruh12 with one video. FILE SEALED.]</p><p class="n">(Dr. Doom Variant called him the fake Doom. The &quot;Dr.&quot; then vanished from their name.)</p><p class="l"><time>§1749.46||</time> <b>DOOM:</b> whos the fake now</p><p class="l"><time>§1751.27||</time> <b>MISS MINUTES:</b> Get out.</p><p class="l"><time>§1752.01||</time> <b>DOOM:</b> I will off screen half of you</p><p class="l"><time>§1752.51||</time> <b>DOOM:</b> I will soon collect some of you.</p><p class="l"><time>§1753.54||</time> <b>MISS MINUTES:</b> Disconnected his connection yall</p><p class="n">(Miss Minutes was asked to return the doctorate.)</p><p class="l"><time>§1754.29||</time> <b>MISS MINUTES:</b> Returned your degree.</p><p class="n">(Dr. Doom Variant asked for &quot;Variant&quot; to be removed too.)</p><p class="l"><time>§1755.00||</time> <b>MISS MINUTES:</b> It seems thats all i can do to your username strange i cannot remove the varient.</p><p class="l"><time>§1755.12||</time> <b>MOBIUS:</b> What a petty guy</p><p class="l"><time>§1755.26||</time> <b>MISS MINUTES:</b> Hush honey</p><p class="l"><time>§1756.21||</time> <b>LOKI:</b> The TVA is stable now go on with your day.</p><p class="s"><u>STATUS:</u> Doctorate returned. Variant status could not be removed. Reason unknown.</p></div></article>
+<article id="case-3" aria-labelledby="h3"><img src="pages/case-3.jpg" width="1600" height="2066" alt="" loading="lazy"><div class="text"><p class="h"><u>VARIANT:</u> UNKNOWN<br><u>TIME STATUS:</u> TVA=653=03 §1807</p><h2 id="h3"><u>CASE 653-03:</u> TWO READINGS</h2><p class="t">DECEMBER 27, 2026 // SECTOR: #tva-coms</p><p class="l"><time>§1807.08||</time> <b>MISS MINUTES:</b> Hey y&#x27;all! Welcome to TVA Comms. If something&#x27;s wrong with the timeline, you&#x27;ll hear it here first.</p><p class="l"><time>§1807.12||</time> <b>MOBIUS:</b> Miss Minutes, why is the monitor showing two readings?</p><p class="l"><time>§1807.15||</time> <b>MISS MINUTES:</b> There&#x27;s only supposed to be one, sugar.</p><p class="l"><time>§1807.18||</time> <b>MOBIUS:</b> I know.</p><p class="l"><time>§1807.22||</time> <b>MISS MINUTES:</b> ...I&#x27;ll go wake up O.B.</p><p class="l"><time>§1807.51||</time> <b>O.B.:</b> I&#x27;m up! Sorry, I was asleep. For about 400 years.</p><p class="l"><time>§1807.55||</time> <b>O.B.:</b> Okay, two readings. That&#x27;s normal. That happens when there are two.</p><p class="l"><time>§1807.58||</time> <b>MOBIUS:</b> Two what?</p><p class="l"><time>§1808.02||</time> <b>O.B.:</b> ...I&#x27;m gonna need a bigger manual.</p></div></article>
+<article id="case-4" aria-labelledby="h4"><img src="pages/case-4.jpg" width="1600" height="2066" alt="" loading="lazy"><div class="text"><p class="h"><u>VARIANT:</u> D-6530<br><u>TIME STATUS:</u> TVA=653=04 §2012</p><h2 id="h4"><u>CASE 653-04:</u> THE ENCRYPTED BROADCAST</h2><p class="t">DECEMBER 27, 2026 // SECTOR: #annoucements, #tva-coms</p><p class="l"><time>§2012.39||</time> <b>THE GOD OF STORIES:</b> You were not brought here by accident. The timeline is branching, and for once, we&#x27;re letting it. [...] More info soon. Even the Time Keepers don&#x27;t know everything. For all time. Always.</p><p class="l"><time>§2037.02||</time> <b>DOOM:</b> This broadcast is encrypted..... RNVZJQ CNWNDR AWHEJV</p><p class="s"><u>RECOVERED FOOTAGE:</u> why_are_you_downloading_the_file.mp4</p><p class="l k">TVA. TIMELINE BROADCAST OVERRIDE.<br>One timeline has been confirmed.<br>Correction. Two timelines.<br>Do not follow the branches.<br>The branches are branching.<br>You made a different choice there.<br>It remembers you.<br>BRANCH LIMIT EXCEEDED. ERROR_653<br>One of them is looking back.<br>This broadcast has already ended.<br>Which one are you?</p><p class="s">END OF FILE. This log will not be sent again. For all time. Always.</p></div></article>
+      </div>
+      <footer class="end"><a class="join" href="https://discord.gg/cqX4btrHqM">[ JOIN THE DISCORD ]</a>
+      <p>Fan-made story for a Minecraft server. Not affiliated with or endorsed by Marvel or Disney.</p>
+      <p>Monitor code by <a href="https://github.com/cedricboucard/TVA--Moniteur-de-l-eternel-flux-temporel-">Cédric Boucard</a>, used under the MIT License and changed for this site. Tree and globes drawn with <a href="https://github.com/d3/d3">D3</a> and <a href="https://github.com/topojson/world-atlas">world-atlas</a> by Mike Bostock (ISC License), using Natural Earth map data.</p></footer>
+    </main>
+    </div>
+  </div>
+
+  <script src="lib/d3-array.min.js"></script>
+  <script src="lib/d3-geo.min.js"></script>
+  <script src="lib/d3-path.min.js"></script>
+  <script src="lib/d3-shape.min.js"></script>
+  <script src="lib/topojson-client.min.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      /* ===================================================================
+         DOM REFERENCES
+         =================================================================== */
+      const stageEl = document.getElementById('tvaStage');
+      const canvas = document.getElementById('timelineCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const chronoClockEl = document.getElementById('chronoClock');
+      const btnAudio = document.getElementById('btnAudio');
+
+      const metricBranchesEl = document.getElementById('metricBranches');
+      const metricBranchesSubEl = document.getElementById('metricBranchesSub');
+      const metricVarianceEl = document.getElementById('metricVariance');
+      const metricStabilityEl = document.getElementById('metricStability');
+      const barVarianceEl = document.getElementById('barVariance');
+      const barStabilityEl = document.getElementById('barStability');
+      const eventLogEl = document.getElementById('eventLog');
+      const logCounterEl = document.getElementById('logCounter');
+
+      /* Build 20 retro segmented LED cells for both gauges */
+      const BAR_SEGMENTS = 20;
+      const varianceSegs = [];
+      const stabilitySegs = [];
+      for (let i = 0; i < BAR_SEGMENTS; i++) {
+        const s1 = document.createElement('span');
+        s1.className = 'seg-cell';
+        barVarianceEl.appendChild(s1);
+        varianceSegs.push(s1);
+
+        const s2 = document.createElement('span');
+        s2.className = 'seg-cell';
+        barStabilityEl.appendChild(s2);
+        stabilitySegs.push(s2);
+      }
+
+      /* ===================================================================
+         RETRO WEB AUDIO API SYNTHESIZER (100% Autonomous, Opt-in Toggle)
+         =================================================================== */
+      class TVASynth {
+        constructor() {
+          this.ctx = null;
+          this.enabled = false;
+          this.lastAlertTime = 0;
+        }
+
+        ensureContext() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        toggle() {
+          this.enabled = !this.enabled;
+          if (this.enabled) {
+            this.ensureContext();
+            this.playToggleOn();
+          }
+          return this.enabled;
+        }
+
+        playToggleOn() {
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(660, now + 0.06);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.07, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.18);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        }
+
+        playClick() {
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(1180, now);
+          gain.gain.setValueAtTime(0.035, now);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.025);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.03);
+        }
+
+        playBranchPing() {
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(790, now + 0.08);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1800, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.045, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.14);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        }
+
+      }
+
+      const synth = new TVASynth();
+
+      /* ===================================================================
+         EVENT LOGGING ENGINE
+         =================================================================== */
+      let totalLogCount = 0;
+      const MAX_LOG_DOM = 80;
+
+      function formatTimeStamp(date = new Date()) {
+        const hh = String(date.getHours()).padStart(2, '0');
+        const mm = String(date.getMinutes()).padStart(2, '0');
+        const ss = String(date.getSeconds()).padStart(2, '0');
+        return `${hh}:${mm}:${ss}`;
+      }
+
+      function addLog(message, level = 'info') {
+        totalLogCount += 1;
+        logCounterEl.textContent = `${String(totalLogCount).padStart(3, '0')} EVENTS`;
+
+        const entry = document.createElement('div');
+        entry.className = `log-entry level-${level}`;
+
+        const timeSpan = document.createElement('span');
+        timeSpan.className = 'log-time';
+        timeSpan.textContent = `[${formatTimeStamp()}]`;
+
+        const textSpan = document.createElement('span');
+        textSpan.textContent = message;
+
+        entry.appendChild(timeSpan);
+        entry.appendChild(textSpan);
+        eventLogEl.appendChild(entry);
+
+        while (eventLogEl.children.length > MAX_LOG_DOM) {
+          eventLogEl.removeChild(eventLogEl.firstChild);
+        }
+
+        eventLogEl.scrollTop = eventLogEl.scrollHeight;
+      }
+
+      /* ===================================================================
+         MULTIVERSE TREE (after Loki: nothing is pruned, timelines only grow)
+         =================================================================== */
+      let width = 600, height = 420, dpr = 1, simTime = 0, lastTelemetryPush = 0, stageVisible = true, landShape = null;
+      const COLORS = { STABLE: '#35c46a', 'UNDER REVIEW': '#ff9a1f', UNSTABLE: '#ff2f1f', PASSIVE: '#e4ddd2' };
+      const EARTHS = [
+        { id: 653, year: 2026, side: -1, spin: 100, turn: 9, flip: 0 },
+        { id: 7214, year: 2036, side: 1, spin: 40, turn: -9, flip: 180 }
+      ];
+      const small = stageEl.clientWidth < 480;
+      const MAX_SIDE = small ? 7 : 9;
+      const statusOf = (id) => id === 653 || id === 7214 ? 'UNDER REVIEW' : ['PASSIVE', 'STABLE', 'PASSIVE', 'PASSIVE', 'STABLE', 'UNSTABLE', 'PASSIVE'][id % 7];
+      const timeline = (id, grown) => ({ id, status: statusOf(id), grown, x: null, lane: null, color: id % 2 ? '#e4ddd2' : '#c8691a', phase: id * 1.7 });
+      const count = small ? 6 : 8;
+      const left = Array.from({ length: count }, (_, i) => timeline(654 - count + i, 1));
+      const right = [...Array.from({ length: count - 1 }, (_, i) => timeline(654 + i, 1)), timeline(7214, 1)];
+      const STABILITY = 88;
+      const STABILITY_FLOOR = 75;
+      let nextGrowth = 7;
+      let offScreen = 0;
+      const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
+      const GRATICULE = d3.geoGraticule().step([30, 30])();
+      const curve = d3.line().x((p) => p[0]).y((p) => p[1]).curve(d3.curveBasis).context(ctx);
+      fetch('lib/land-110m.json').then((res) => res.json()).then((t) => { landShape = topojson.feature(t, t.objects.land); }).catch(() => {});
+
+      function resizeCanvas() {
+        width = stageEl.clientWidth; height = stageEl.clientHeight;
+        if (!width || !height) return;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr); canvas.height = Math.floor(height * dpr);
+      }
+      new ResizeObserver(resizeCanvas).observe(stageEl);
+      resizeCanvas();
+      new IntersectionObserver((es) => { stageVisible = es[es.length - 1].isIntersecting; }).observe(stageEl);
+
+      /* A new timeline sprouts and is left alone */
+      function growTimeline() {
+        const goLeft = left.length <= right.length;
+        const side = goLeft ? left : right;
+        if (side.length >= MAX_SIDE) { // the screen is full, but the multiverse keeps going
+          offScreen += 1;
+          addLog(`NEW TIMELINE ${right[right.length - 2].id + offScreen}. OFF SCREEN`, 'info');
+          synth.playBranchPing();
+          return;
+        }
+        const t = timeline(goLeft ? left[0].id - 1 : right[right.length - 2].id + 1, 0);
+        if (goLeft) left.unshift(t); else right.splice(right.length - 1, 0, t);
+        addLog(`NEW TIMELINE ${t.id}. LET IT GROW`, 'info');
+        synth.playBranchPing();
+      }
+
+      function text(str, x, y, color, size, align = 'left') {
+        ctx.font = `${size}px "VT323", monospace`; ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(str, x, y);
+      }
+
+      function drawTicker(h) {
+        const all = [...left, ...right];
+        ctx.font = '19px "VT323", monospace'; ctx.textAlign = 'left';
+        const parts = all.flatMap((t) => [[`${t.id}:`, '#e4ddd2'], [`[${t.status}]`, COLORS[t.status]], ['  |  ', '#e4ddd2']]);
+        const sizes = parts.map((p) => ctx.measureText(p[0]).width);
+        const total = sizes.reduce((a, b) => a + b, 0);
+        let x = -((simTime * 26) % total);
+        while (x < width) parts.forEach((p, i) => { if (x + sizes[i] > 0 && x < width) { ctx.fillStyle = p[1]; ctx.fillText(p[0], x, h - 10); } x += sizes[i]; });
+        ctx.fillStyle = '#c8691a'; ctx.fillRect(0, h, width, 2.5);
+      }
+
+      function drawTree(top, base, dt) {
+        const cx = width / 2, h = base - top, gap = Math.min(8, width * 0.0125), pad = small ? 20 : 34;
+        const ease = Math.min(1, dt * 3);
+        // Faint bowed grid behind the tree
+        ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(200, 105, 26, 0.17)';
+        for (let i = 1; i < 7; i++) [-1, 1].forEach((s) => {
+          const x = cx + s * (i / 7) * cx; ctx.beginPath(); ctx.moveTo(x + s * 22, top); ctx.quadraticCurveTo(x - s * 22, top + h / 2, x + s * 22, base); ctx.stroke();
+        });
+        [[left, -1], [right, 1]].forEach(([list, s]) => {
+          const n = list.length;
+          list.forEach((t, i) => {
+            const out = s < 0 ? n - 1 - i : i; // 0 is next to the trunk, bigger is further out
+            const goalX = cx + s * (gap * 2.4 + (out / (n - 1)) * (cx - pad - gap * 2.4));
+            t.x = t.x === null ? goalX : t.x + (goalX - t.x) * ease;
+            t.lane = t.lane === null ? out : t.lane + (out - t.lane) * ease;
+            t.grown = Math.min(1, t.grown + dt * 0.16);
+            const sway = (k) => Math.sin(simTime * 0.7 + t.phase + k) * 2.6;
+            const tx = cx + s * gap * (1 + t.lane);
+            const far = t.lane / (n - 1);
+            const topX = cx + s * (gap * 1.5 + Math.pow(far, 0.8) * cx * 1.12) + sway(1) * 3;
+            const low = base - h * (0.09 + 0.07 * (1 - far)) + sway(2) * 0.6;
+            const high = top + h * (0.08 + 0.12 * far) + sway(3);
+            ctx.save();
+            if (t.grown < 1) { ctx.beginPath(); ctx.rect(0, base - h * t.grown, width, h * t.grown + 2); ctx.clip(); }
+            ctx.beginPath();
+            curve([[t.x, base], [t.x, base - h * 0.03], [t.x + (tx - t.x) * 0.35, low], [t.x + (tx - t.x) * 0.85, low - h * 0.02], [tx, low - h * 0.1], [tx + sway(4) * 0.5, base - h * 0.36],
+              [tx + sway(5) * 0.5, top + h * 0.42], [tx, high + h * 0.14], [tx + (topX - tx) * 0.2, high + h * 0.02], [tx + (topX - tx) * 0.6, high], [topX, high - h * 0.05], [topX + s * width * 0.05, top - 4]]);
+            const watched = t.status === 'UNDER REVIEW';
+            ctx.strokeStyle = watched ? '#ffc24d' : t.color; ctx.lineWidth = watched ? 2.6 : 1.7; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = watched ? 10 : 4;
+            ctx.stroke(); ctx.restore();
+          });
+        });
+        // Bottom rail with a ring for every timeline
+        ctx.fillStyle = '#c8691a'; ctx.fillRect(0, base - 1, width, 2);
+        const ring = small ? 5 : Math.min(8, width / (left.length + right.length) * 0.3);
+        [...left, ...right].forEach((t) => {
+          ctx.beginPath(); ctx.arc(t.x, base, ring, 0, Math.PI * 2); ctx.fillStyle = '#060302'; ctx.fill(); ctx.strokeStyle = COLORS[t.status]; ctx.lineWidth = small ? 2 : 3; ctx.stroke();
+          text(String(t.id), t.x, base + ring + 15, COLORS[t.status], small ? 15 : 17, 'center');
+        });
+        const bracket = (a, b, label) => {
+          const y = base + ring + 21; ctx.strokeStyle = '#c8691a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(a.x, y); ctx.lineTo(a.x, y + 7); ctx.lineTo(b.x, y + 7); ctx.lineTo(b.x, y); ctx.stroke();
+          text(label, (a.x + b.x) / 2, y + 23, '#e08a35', small ? 15 : 17, 'center');
+        };
+        bracket(left[0], left[left.length - 3], '(14) SIMILARITIES');
+        bracket(right[1], right[right.length - 2], '(5) SIMILARITIES');
+      }
+
+      function drawEarths(top, base) {
+        const h = base - top, edge = Math.min(8, width * 0.0125) * (1 + Math.max(left.length, right.length));
+        const room = width / 2 - edge, radius = Math.min(room * 0.27, h * 0.17);
+        EARTHS.forEach((e) => {
+          const x = width / 2 + e.side * (edge + room * 0.53) + Math.sin(simTime * 0.35) * 2 * e.side;
+          const y = top + h * 0.49;
+          const projection = d3.geoOrthographic().scale(radius).translate([x, y]).rotate([e.spin + simTime * e.turn, -14, e.flip]).precision(0.6);
+          const path = d3.geoPath(projection, ctx);
+          ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fillStyle = '#1d0f04'; ctx.fill();
+          ctx.beginPath(); path(GRATICULE); ctx.strokeStyle = 'rgba(255, 153, 0, 0.25)'; ctx.lineWidth = 0.7; ctx.stroke();
+          if (landShape) { ctx.beginPath(); path(landShape); ctx.fillStyle = 'rgba(255, 170, 40, 0.78)'; ctx.fill(); }
+          ctx.save(); ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.strokeStyle = '#ffcc33'; ctx.lineWidth = 1.6; ctx.shadowColor = '#ffcc33'; ctx.shadowBlur = 12; ctx.stroke(); ctx.restore();
+          text(`EARTH-${e.id}`, x, y + radius + 20, '#ffcc33', small ? 18 : 21, 'center');
+          text(`YEAR ${e.year}`, x, y + radius + 36, '#e4ddd2', 16, 'center');
+        });
+      }
+
+      function updateTelemetryUI(nowMs) {
+        const now = new Date();
+        chronoClockEl.textContent = `${formatTimeStamp(now)}.${String(Math.floor(now.getMilliseconds() / 10)).padStart(2, '0')}`;
+        if (nowMs - lastTelemetryPush < 100) return;
+        lastTelemetryPush = nowMs;
+        const total = left.length + right.length + offScreen;
+        const growth = Math.min(100, (total / (MAX_SIDE * 2)) * 100);
+        const steady = Math.max(STABILITY_FLOOR, STABILITY + Math.sin(simTime * 0.6) * 3);
+        metricBranchesEl.textContent = total; metricBranchesSubEl.textContent = 'AND COUNTING';
+        metricVarianceEl.textContent = growth.toFixed(1); metricStabilityEl.textContent = steady.toFixed(1);
+        [[varianceSegs, growth], [stabilitySegs, steady]].forEach(([cells, pct]) => cells.forEach((c, i) => { c.className = 'seg-cell' + (i < Math.round(pct / 5) ? (i >= 14 ? ' on-bright' : ' on-amber') : ''); }));
+      }
+
+      let lastFrameMs = performance.now();
+      function tick(nowMs) {
+        const dt = Math.min(0.05, (nowMs - lastFrameMs) / 1000) * (calmMotion.matches ? 0.25 : 1);
+        lastFrameMs = nowMs; simTime += dt;
+        if (simTime > nextGrowth) { growTimeline(); nextGrowth = simTime + 11 + Math.random() * 6; }
+        updateTelemetryUI(nowMs);
+        if (stageVisible) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.fillStyle = '#060302'; ctx.fillRect(0, 0, width, height);
+          const top = 34, base = height - (small ? 66 : 74);
+          drawTree(top + 2, base, dt); drawEarths(top, base);
+          ctx.fillStyle = '#060302'; ctx.fillRect(0, 0, width, top); drawTicker(top);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      btnAudio.addEventListener('click', () => {
+        const isOn = synth.toggle();
+        btnAudio.setAttribute('aria-pressed', String(isOn));
+        btnAudio.textContent = isOn ? '[ SOUND: ON ]' : '[ SOUND: OFF ]';
+      });
+
+      addLog('MONITOR ONLINE', 'info');
+      addLog('FILE ERROR_653 LOADED. 4 CASES', 'info');
+      addLog('PRUNING IS OFF. TIMELINES MAY GROW', 'info');
+      addLog('UNDER REVIEW: EARTH-653 (2026), EARTH-7214 (2036)', 'warn');
+      requestAnimationFrame(tick);
+
+      /* Light up the button of the case being read */
+      const links = [...document.querySelectorAll('.files nav a')];
+      const caseWatch = new IntersectionObserver((es) => es.forEach((e) => {
+        if (!e.isIntersecting) return;
+        links.forEach((a) => a.toggleAttribute('aria-current', a.hash === '#' + e.target.id));
+      }), { rootMargin: '-30% 0px -60% 0px' });
+      document.querySelectorAll('article').forEach((a) => caseWatch.observe(a));
+    })();
+  </script>
+</body>
+</html>
